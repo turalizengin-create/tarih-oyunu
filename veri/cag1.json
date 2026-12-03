@@ -1,0 +1,14 @@
+{
+  "kartlar": [
+    {"kimlik": "otuken", "baslik": "Ötüken", "metin": "I. ve II. Kök Türk (Göktürk) devletlerinin merkezi. Türkler Ötüken'i kutsal saymış, \"il tutulacak yer\" olarak görmüştür."},
+    {"kimlik": "toy", "baslik": "Toy (Kurultay)", "metin": "Kağanın başkanlığında boy beylerinin toplandığı, devlet işlerinin görüşüldüğü meclis. Kağanın yetkisi sınırsız değildir."},
+    {"kimlik": "balbal", "baslik": "Balbal ve Kurgan", "metin": "Kurgan: mezar. Balbal: ölen kişinin hayattayken yendiği düşman sayısınca mezarının başına dikilen taş. Ahiret inancının göstergesidir."},
+    {"kimlik": "orhun", "baslik": "Orhun Yazıtları", "metin": "II. Kök Türk döneminde dikildi: Tonyukuk, Kül Tigin (732), Bilge Kağan (735). \"Türk\" adının geçtiği ilk Türkçe metinlerdir. Kül Tigin ve Bilge Kağan yazıtlarını Yollug Tigin yazdı."}
+  ],
+  "sorular": [
+    {"soru": "Kök Türk (Göktürk) devletlerinin merkezi neresidir?", "siklar": ["Ötüken", "Ordu-Balık", "Balasagun", "Kaşgar"], "dogru": 0, "kart": "otuken"},
+    {"soru": "Kül Tigin ve Bilge Kağan yazıtlarını kim yazmıştır?", "siklar": ["Tonyukuk", "Yollug Tigin", "Kaşgarlı Mahmut", "Yusuf Has Hacib"], "dogru": 1, "kart": "orhun"},
+    {"soru": "Türklerde, ölen kişinin yendiği düşman sayısınca mezarının başına dikilen taşa ne ad verilir?", "siklar": ["Kurgan", "Yuğ", "Balbal", "Tuğ"], "dogru": 2, "kart": "balbal"},
+    {"soru": "Orhun Yazıtları'nın Türk tarihi için önemi aşağıdakilerden hangisidir?", "siklar": ["İlk Türk-İslam eseridir", "Uygurlar döneminde yazılmıştır", "Arap harfleriyle yazılmıştır", "\"Türk\" adının geçtiği ilk Türkçe metinlerdir"], "dogru": 3, "kart": "orhun"}
+  ]
+}
