@@ -69,7 +69,8 @@ func _adim(a: int) -> void:
 			_hedef(null)
 			Oyun.kart_ver("orhun")
 			Oyun.soyle("", "\"Üstte mavi gök, altta yağız yer kılındıkta, ikisinin arasında insanoğlu kılınmış.\"", 7.0)
-			get_tree().create_timer(8.5).timeout.connect(_duello)
+			get_tree().create_timer(8.0).timeout.connect(func(): Oyun.kart_ver("bilge_kagan"))
+			get_tree().create_timer(17.0).timeout.connect(_duello)
 
 func _akinci_sal(adet: int) -> void:
 	var o: Vector3 = Oyun.oyuncu.global_position

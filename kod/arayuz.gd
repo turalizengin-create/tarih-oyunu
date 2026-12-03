@@ -6,6 +6,11 @@ var hedef_nokta = null
 var _cizim: Control
 var _gorev: Label
 var _altyazi: Label
+var _diyalog: PanelContainer
+var _diyalog_portre: TextureRect
+var _diyalog_ad: Label
+var _kart_tur: Label
+var _kart_portre: TextureRect
 var _altyazi_bitis := 0.0
 var _kart: PanelContainer
 var _kart_baslik: Label
@@ -24,16 +29,34 @@ func _ready() -> void:
 	_gorev = _etiket(18, Oyun.KREM)
 	_gorev.position = Vector2(28, 22)
 	add_child(_gorev)
-	_altyazi = _etiket(22, Color.WHITE)
-	_altyazi.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_altyazi.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_diyalog = PanelContainer.new()
+	var ds := _kutu_stili(Color(0.07, 0.06, 0.05, 0.82))
+	ds.set_content_margin_all(12)
+	_diyalog.add_theme_stylebox_override("panel", ds)
+	_diyalog.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_diyalog.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_diyalog.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_diyalog.offset_bottom = -64
+	_diyalog.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_diyalog.modulate.a = 0.0
+	var dh := HBoxContainer.new()
+	dh.add_theme_constant_override("separation", 16)
+	_diyalog.add_child(dh)
+	_diyalog_portre = TextureRect.new()
+	_diyalog_portre.custom_minimum_size = Vector2(104, 104)
+	_diyalog_portre.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_diyalog_portre.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	dh.add_child(_diyalog_portre)
+	var dv := VBoxContainer.new()
+	dv.alignment = BoxContainer.ALIGNMENT_CENTER
+	dh.add_child(dv)
+	_diyalog_ad = _etiket(15, Oyun.ALTIN)
+	dv.add_child(_diyalog_ad)
+	_altyazi = _etiket(20, Color("f3ecdf"))
 	_altyazi.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_altyazi.custom_minimum_size = Vector2(760, 0)
-	_altyazi.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_altyazi.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_altyazi.offset_bottom = -120
-	_altyazi.modulate.a = 0.0
-	add_child(_altyazi)
+	_altyazi.custom_minimum_size = Vector2(620, 0)
+	dv.add_child(_altyazi)
+	add_child(_diyalog)
 	_kart_kur()
 	Oyun.altyazi.connect(_altyazi_goster)
 	Oyun.kart_kazanildi.connect(_kart_goster)
@@ -69,9 +92,13 @@ func _kart_kur() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 8)
 	_kart.add_child(v)
-	var ust := _etiket(13, Oyun.ALTIN)
-	ust.text = "DEFTER'E EKLENDİ"
-	v.add_child(ust)
+	_kart_tur = _etiket(13, Oyun.ALTIN)
+	v.add_child(_kart_tur)
+	_kart_portre = TextureRect.new()
+	_kart_portre.custom_minimum_size = Vector2(304, 200)
+	_kart_portre.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_kart_portre.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	v.add_child(_kart_portre)
 	_kart_baslik = _etiket(24, Oyun.KREM)
 	v.add_child(_kart_baslik)
 	_kart_metin = _etiket(16, Color("d8d0c0"))
@@ -82,11 +109,29 @@ func _kart_kur() -> void:
 	add_child(_kart)
 
 func _altyazi_goster(kim: String, metin: String, sure: float) -> void:
-	_altyazi.text = ("%s:  %s" % [kim, metin]) if kim != "" else metin
+	_altyazi.text = metin
+	_diyalog_ad.text = kim.to_upper() if kim != "" else ""
+	_diyalog_ad.visible = kim != ""
+	var p := _portre(Oyun.veri.get("kisiler", {}).get(kim, ""))
+	_diyalog_portre.texture = p
+	_diyalog_portre.visible = p != null
+	_altyazi.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if p != null else HORIZONTAL_ALIGNMENT_CENTER
+	_diyalog.reset_size()
 	_altyazi_bitis = Oyun.simdi() + sure
-	create_tween().tween_property(_altyazi, "modulate:a", 1.0, 0.25)
+	create_tween().tween_property(_diyalog, "modulate:a", 1.0, 0.25)
+
+func _portre(ad: String) -> Texture2D:
+	if ad == "":
+		return null
+	var yol := "res://sanat/portre/%s.svg" % ad
+	return load(yol) if ResourceLoader.exists(yol) else null
 
 func _kart_goster(k: Dictionary) -> void:
+	_kart_tur.text = "%s  ·  DEFTER'E EKLENDİ" % k.get("tur", "BİLGİ KARTI")
+	var p := _portre(k.get("portre", ""))
+	_kart_portre.texture = p
+	_kart_portre.visible = p != null
+	_kart.reset_size()
 	_kart_baslik.text = k.get("baslik", "")
 	_kart_metin.text = k.get("metin", "")
 	_kart_bitis = Oyun.simdi() + 9.0
@@ -94,8 +139,8 @@ func _kart_goster(k: Dictionary) -> void:
 
 func _process(_d: float) -> void:
 	var t := Oyun.simdi()
-	if _altyazi.modulate.a > 0.99 and t > _altyazi_bitis:
-		create_tween().tween_property(_altyazi, "modulate:a", 0.0, 0.5)
+	if _diyalog.modulate.a > 0.99 and t > _altyazi_bitis:
+		create_tween().tween_property(_diyalog, "modulate:a", 0.0, 0.5)
 	if _kart.modulate.a > 0.99 and t > _kart_bitis:
 		create_tween().tween_property(_kart, "modulate:a", 0.0, 0.6)
 	_gorev.text = gorev_metni

@@ -15,7 +15,7 @@ require('fs').mkdirSync(cikti, { recursive: true });
   p.on('pageerror', e => kayit.push('SAYFA HATASI ' + e.message));
   const cek = async ad => { await p.screenshot({ path: path.join(cikti, ad + '.png') }); };
   const bekle = ms => p.waitForTimeout(ms);
-  await p.goto('http://localhost:8765/index.html' + (senaryo === 'acilis' || mobil ? '' : senaryo === 'savas' ? '?oto&adim=2' : '?oto'));
+  await p.goto('http://localhost:8765/index.html' + (senaryo === 'acilis' || mobil ? '' : senaryo === 'savas' ? '?oto&adim=2' : senaryo === 'bengu' ? '?oto&adim=4' : '?oto'));
   await bekle(9000);
   if (senaryo === 'acilis') {
     await cek('acilis');
@@ -28,6 +28,8 @@ require('fs').mkdirSync(cikti, { recursive: true });
     await p.keyboard.down('Space'); await bekle(1500); await cek('s4');
     await p.keyboard.up('Space'); await bekle(600); await cek('s5');
     await p.keyboard.up('KeyW');
+  } else if (senaryo === 'bengu') {
+    await bekle(1500); await cek('b0'); await bekle(9000); await cek('b1'); await bekle(11000); await cek('b2');
   } else if (senaryo === 'savas') {
     await p.keyboard.down('KeyW');
     for (let i = 0; i < 14; i++) {
