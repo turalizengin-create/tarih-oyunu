@@ -22,7 +22,7 @@ var _onceki: D = D.CEVRELE
 func _ready() -> void:
 	_at = AtGorsel.new(Color(0.42, 0.4, 0.42))
 	add_child(_at)
-	_binici = BiniciGorsel.new(Color(0.75, 0.5, 0.5), true)
+	_binici = BiniciGorsel.new(Color.WHITE, true)
 	add_child(_binici)
 	_uyari = Gorsel.kure(self, 0.22, Color("ff3b2a"), Vector3(0, 3.6, 0), 3.0)
 	_uyari.visible = false

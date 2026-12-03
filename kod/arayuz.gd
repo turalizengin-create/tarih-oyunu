@@ -33,10 +33,10 @@ func _ready() -> void:
 	var ds := _kutu_stili(Color(0.07, 0.06, 0.05, 0.82))
 	ds.set_content_margin_all(12)
 	_diyalog.add_theme_stylebox_override("panel", ds)
-	_diyalog.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_diyalog.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_diyalog.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_diyalog.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_diyalog.offset_bottom = -64
+	_diyalog.grow_vertical = Control.GROW_DIRECTION_END
+	_diyalog.offset_top = 74
 	_diyalog.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_diyalog.modulate.a = 0.0
 	var dh := HBoxContainer.new()
@@ -144,6 +144,8 @@ func _process(_d: float) -> void:
 	if _kart.modulate.a > 0.99 and t > _kart_bitis:
 		create_tween().tween_property(_kart, "modulate:a", 0.0, 0.6)
 	_gorev.text = gorev_metni
+	_diyalog.visible = not Oyun.vitrin
+	_kart.visible = not Oyun.vitrin
 	_gorev.visible = Oyun.durum == Oyun.Durum.OYUN
 	_cizim.queue_redraw()
 

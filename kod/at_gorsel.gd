@@ -3,7 +3,7 @@ extends Node3D
 ## Rig'li at modeli (Quaternius, CC0). İleri yön: -Z. Adım animasyonu hıza göre seçilir.
 
 const SAHNE := preload("res://model/at/Horse.glb")
-const SIRT_YUKSEKLIGI := 1.5
+const SIRT_YUKSEKLIGI := 1.28
 
 var renk: Color
 var _model: Node3D
@@ -74,10 +74,10 @@ func guncelle(hiz: float, _dt: float) -> void:
 		_oynat("Gallop")
 		_ap.speed_scale = clamp(hiz / 12.5, 0.8, 1.45)
 	var s := _kemik_yeri("Torso", true)
-	_eyer.position = Vector3(0, s.y + 0.02, s.z * 0.0 + 0.1)
+	_eyer.position = Vector3(0, s.y + 0.25, 0.1)
 
 func eyer_yuksekligi() -> float:
-	return _kemik_yeri("Torso", true).y + 0.05
+	return _kemik_yeri("Torso", true).y + 0.3
 
 func govde_egimi() -> float:
 	return 0.0

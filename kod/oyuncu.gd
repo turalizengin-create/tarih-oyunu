@@ -35,7 +35,7 @@ func _ready() -> void:
 	Oyun.oyuncu = self
 	_at = AtGorsel.new()
 	add_child(_at)
-	_binici = BiniciGorsel.new()
+	_binici = BiniciGorsel.new(Color(0.9, 0.95, 1.1))
 	add_child(_binici)
 	_kam = Camera3D.new()
 	_kam.top_level = true
@@ -123,7 +123,7 @@ func _bakis(gdt: float) -> void:
 	kam_yon -= b.x
 	kam_egim = clamp(kam_egim - b.y, -1.0, 0.45)
 	# bakılmıyorsa kamera yavaşça atın arkasına döner
-	if not nisanda and hiz > 2.0 and Oyun.simdi() - _son_bak > 1.4:
+	if not nisanda and hiz > 2.0 and Oyun.simdi() - _son_bak > 1.4 and not Oyun.vitrin:
 		kam_yon = lerp_angle(kam_yon, yon, 1.0 - exp(-1.6 * gdt))
 		kam_egim = lerp(kam_egim, -0.18, 1.0 - exp(-1.0 * gdt))
 
@@ -270,6 +270,12 @@ func _kamera_guncelle(gdt: float, aninda: bool) -> void:
 		h_uzak = 4.2
 		h_fov = 50.0
 		h_yan = 1.15
+	if Oyun.vitrin:
+		kam_yon = yon + Oyun.vitrin_aci
+		kam_egim = -0.12
+		h_uzak = 4.6
+		h_yan = 0.0
+		h_fov = 55.0
 	var k := 1.0 if aninda else 1.0 - exp(-6.0 * gdt)
 	_kam_uzaklik = lerp(_kam_uzaklik, h_uzak, k)
 	_kam_yan = lerp(_kam_yan, h_yan, k)

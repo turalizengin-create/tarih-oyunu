@@ -20,6 +20,8 @@ var girdi_kosu := false
 var girdi_nisan := false
 var bak := Vector2.ZERO
 var dokunmatik := false
+var vitrin := false
+var vitrin_aci := 0.0
 
 var oyuncu: Node3D
 var kamera: Camera3D
