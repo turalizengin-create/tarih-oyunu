@@ -29,17 +29,18 @@ func _gok() -> void:
 	cevre.sky = s
 	cevre.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	cevre.ambient_light_color = Color("c9b8a0")
-	cevre.ambient_light_energy = 0.55
+	cevre.ambient_light_energy = 0.42
 	cevre.fog_enabled = true
 	cevre.fog_mode = Environment.FOG_MODE_DEPTH
-	cevre.fog_light_color = Color("e9c592")
+	cevre.fog_light_color = Color("cdb894")
+	cevre.fog_light_energy = 0.7
 	cevre.fog_depth_begin = 60.0
 	cevre.fog_depth_end = 620.0
-	cevre.fog_density = 1.0
+	cevre.fog_density = 0.8
 	cevre.fog_sky_affect = 0.0
 	cevre.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	cevre.glow_enabled = true
-	cevre.glow_intensity = 0.5
+	cevre.glow_intensity = 0.25
 	cevre.glow_bloom = 0.08
 	var we := WorldEnvironment.new()
 	we.environment = cevre
@@ -47,7 +48,7 @@ func _gok() -> void:
 	var gunes := DirectionalLight3D.new()
 	gunes.rotation = Vector3(deg_to_rad(-24.0), deg_to_rad(-125.0), 0)
 	gunes.light_color = Color("ffd9a0")
-	gunes.light_energy = 1.35
+	gunes.light_energy = 1.0
 	gunes.shadow_enabled = true
 	gunes.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	gunes.directional_shadow_max_distance = 90.0
@@ -68,8 +69,8 @@ func _arazi() -> void:
 			var z := -boy / 2 + iz * adim
 			var h := Arazi.yukseklik(x, z)
 			var k := renk_g.get_noise_2d(x, z) * 0.5 + 0.5
-			var c := Color("a89a55").lerp(Color("c9a95a"), k)
-			c = c.lerp(Color("7d8a4a"), clamp(renk_g.get_noise_2d(x * 0.3, z * 0.3 + 90.0) * 1.4, 0.0, 0.6))
+			var c := Color("7f8446").lerp(Color("a3924c"), k)
+			c = c.lerp(Color("66783e"), clamp(renk_g.get_noise_2d(x * 0.3, z * 0.3 + 90.0) * 1.4, 0.0, 0.6))
 			var egim := 1.0 - Arazi.normal(x, z).y
 			c = c.lerp(Color("8a7a66"), clamp(egim * 5.0, 0.0, 1.0))
 			c = c.lerp(Color("f2f4f6"), smoothstep(48.0, 70.0, h + k * 8.0))
@@ -97,15 +98,15 @@ func _ot() -> void:
 	sh.code = """
 shader_type spatial;
 render_mode cull_disabled, shadows_disabled;
-uniform vec3 alt : source_color = vec3(0.55, 0.5, 0.24);
-uniform vec3 ust : source_color = vec3(0.88, 0.74, 0.4);
+uniform vec3 alt : source_color = vec3(0.42, 0.43, 0.2);
+uniform vec3 ust : source_color = vec3(0.78, 0.68, 0.36);
 varying float yuk;
 void vertex() {
 	yuk = UV.y;
 	vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float r = sin(TIME * 1.7 + w.x * 0.12 + w.z * 0.09) + sin(TIME * 0.6 + w.x * 0.03) * 1.4;
-	VERTEX.x += r * 0.16 * (1.0 - UV.y);
-	VERTEX.z += r * 0.08 * (1.0 - UV.y);
+	VERTEX.x += r * 0.09 * (1.0 - UV.y);
+	VERTEX.z += r * 0.05 * (1.0 - UV.y);
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
 void fragment() {
@@ -119,8 +120,8 @@ void fragment() {
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in 3:
 		var a := j * PI / 3.0
-		var d := Vector3(cos(a), 0, sin(a)) * 0.45
-		var v := [-d, d, d * 0.2 + Vector3(0, 0.9, 0), -d * 0.2 + Vector3(0, 0.9, 0)]
+		var d := Vector3(cos(a), 0, sin(a)) * 0.16
+		var v := [-d, d, d * 0.1 + Vector3(0, 0.6, 0), -d * 0.1 + Vector3(0, 0.6, 0)]
 		var uv := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
 		for i in [0, 1, 2, 0, 2, 3]:
 			st.set_uv(uv[i])
@@ -129,7 +130,7 @@ void fragment() {
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = ag
-	var adet := 9000
+	var adet := 16000
 	mm.instance_count = adet
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5

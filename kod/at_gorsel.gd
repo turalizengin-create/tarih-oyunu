@@ -1,70 +1,83 @@
 class_name AtGorsel
 extends Node3D
-## Şekillerden kurulmuş, adımı hıza göre canlanan at. İleri yön: -Z.
+## Rig'li at modeli (Quaternius, CC0). İleri yön: -Z. Adım animasyonu hıza göre seçilir.
 
-var faz := 0.0
-var _govde: Node3D
-var _bacak: Array = []
-var _diz: Array = []
-var _boyun: Node3D
-var _kuyruk: Node3D
+const SAHNE := preload("res://model/at/Horse.glb")
+const SIRT_YUKSEKLIGI := 1.5
+
 var renk: Color
+var _model: Node3D
+var _ap: AnimationPlayer
+var _sk: Skeleton3D
+var _sirt := -1
+var _simdiki := ""
+var _eyer: Node3D
 
-func _init(r := Color("7a4a2a")) -> void:
+func _init(r := Color.WHITE) -> void:
 	renk = r
 
-func _ready() -> void:
-	var koyu := renk.darkened(0.55)
-	_govde = Gorsel.dugum(self, Vector3(0, 1.25, 0))
-	var g := Gorsel.kapsul(_govde, 0.36, 1.75, renk)
-	g.rotation.x = PI / 2
-	Gorsel.kutu(_govde, Vector3(0.62, 0.5, 0.75), renk, Vector3(0, 0.02, 0.45))
-	Gorsel.kutu(_govde, Vector3(0.58, 0.5, 0.6), renk, Vector3(0, 0.05, -0.5))
-	# eyer ve örtü
-	Gorsel.kutu(_govde, Vector3(0.74, 0.08, 0.8), Oyun.KIRMIZI, Vector3(0, 0.36, 0.05))
-	Gorsel.kutu(_govde, Vector3(0.5, 0.12, 0.55), Color("3b2a1c"), Vector3(0, 0.43, 0.05))
-	_boyun = Gorsel.dugum(_govde, Vector3(0, 0.2, -0.75))
-	var b := Gorsel.kutu(_boyun, Vector3(0.3, 0.95, 0.42), renk, Vector3(0, 0.4, -0.18))
-	b.rotation.x = -0.55
-	Gorsel.kutu(_boyun, Vector3(0.08, 0.9, 0.16), koyu, Vector3(0, 0.5, 0.02)).rotation.x = -0.55
-	var kafa := Gorsel.dugum(_boyun, Vector3(0, 0.82, -0.5))
-	Gorsel.kutu(kafa, Vector3(0.26, 0.3, 0.62), renk, Vector3(0, 0, -0.2)).rotation.x = 0.5
-	Gorsel.kutu(kafa, Vector3(0.2, 0.2, 0.2), koyu, Vector3(0, -0.2, -0.5))
-	Gorsel.kutu(kafa, Vector3(0.06, 0.16, 0.06), renk, Vector3(0.09, 0.22, 0.0))
-	Gorsel.kutu(kafa, Vector3(0.06, 0.16, 0.06), renk, Vector3(-0.09, 0.22, 0.0))
-	_kuyruk = Gorsel.dugum(_govde, Vector3(0, 0.15, 0.9))
-	Gorsel.kutu(_kuyruk, Vector3(0.12, 0.8, 0.12), koyu, Vector3(0, -0.38, 0.06))
-	_kuyruk.rotation.x = 0.35
-	for i in 4:
-		var on := i < 2
-		var x := 0.2 if i % 2 == 0 else -0.2
-		var kalca := Gorsel.dugum(_govde, Vector3(x, -0.2, -0.55 if on else 0.6))
-		Gorsel.kutu(kalca, Vector3(0.17, 0.55, 0.2), renk, Vector3(0, -0.27, 0))
-		var diz := Gorsel.dugum(kalca, Vector3(0, -0.54, 0))
-		Gorsel.kutu(diz, Vector3(0.12, 0.5, 0.13), renk.darkened(0.15), Vector3(0, -0.25, 0))
-		Gorsel.kutu(diz, Vector3(0.15, 0.1, 0.17), koyu, Vector3(0, -0.5, 0))
-		_bacak.append(kalca)
-		_diz.append(diz)
+func _goreli(n: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var d: Node = n
+	while d != self and d != null:
+		if d is Node3D:
+			t = d.transform * t
+		d = d.get_parent()
+	return t
 
-## hiz_orani: 0 durma, 1 tam dörtnal
-func guncelle(hiz: float, dt: float) -> void:
-	var o: float = clamp(hiz / 17.0, 0.0, 1.0)
-	faz += dt * (2.5 + hiz * 0.85) * (1.0 if hiz > 0.2 else 0.0)
-	var genlik: float = lerp(0.0, 0.85, clamp(hiz / 9.0, 0.0, 1.0))
-	var kayma := [0.0, 0.35, PI * 0.9, PI * 0.9 + 0.35] if o > 0.45 else [0.0, PI, PI, 0.0]
-	for i in 4:
-		var a := sin(faz + kayma[i])
-		_bacak[i].rotation.x = a * genlik
-		_diz[i].rotation.x = -max(0.0, cos(faz + kayma[i])) * genlik * 1.3 * (1.0 if i < 2 else -0.6)
-	var zipla := sin(faz * (1.0 if o > 0.45 else 2.0))
-	_govde.position.y = 1.25 + zipla * 0.06 * o + abs(zipla) * 0.02
-	_govde.rotation.x = sin(faz + 0.6) * 0.07 * o
-	_boyun.rotation.x = -0.25 * o + sin(faz) * 0.08 * o + (sin(Oyun.simdi() * 0.7) * 0.03 if hiz < 0.2 else 0.0)
-	_kuyruk.rotation.x = 0.35 + 0.7 * o + sin(faz * 0.5) * 0.1
-	_kuyruk.rotation.z = sin(Oyun.simdi() * 1.3) * 0.12
+func _kemik_yeri(ad: String, poz := false) -> Vector3:
+	var i := _sk.find_bone(ad)
+	var k := _sk.get_bone_global_pose(i) if poz else _sk.get_bone_global_rest(i)
+	return (_goreli(_sk) * k).origin
+
+func _ready() -> void:
+	_model = SAHNE.instantiate()
+	add_child(_model)
+	_sk = _model.find_children("*", "Skeleton3D", true, false)[0]
+	_ap = _model.get_node("AnimationPlayer")
+	_sirt = _sk.find_bone("Torso")
+	var d := _kemik_yeri("Head") - _kemik_yeri("Tail1")
+	_model.rotation.y = PI - atan2(d.x, d.z)
+	var h := _kemik_yeri("Back").y
+	if h > 0.0001:
+		_model.scale = Vector3.ONE * (SIRT_YUKSEKLIGI / h)
+	for ad in ["Idle", "Walk", "Gallop"]:
+		if _ap.has_animation(ad):
+			_ap.get_animation(ad).loop_mode = Animation.LOOP_LINEAR
+	if renk != Color.WHITE:
+		for m in _model.find_children("*", "MeshInstance3D", true, false):
+			for i in m.mesh.get_surface_count():
+				var mt: StandardMaterial3D = m.mesh.surface_get_material(i).duplicate()
+				mt.albedo_color = mt.albedo_color * renk
+				m.set_surface_override_material(i, mt)
+	# eyer örtüsü
+	_eyer = Gorsel.dugum(self)
+	Gorsel.kutu(_eyer, Vector3(0.62, 0.07, 0.8), Oyun.KIRMIZI if renk == Color.WHITE else Color("2a1a1a"), Vector3(0, 0, 0))
+	Gorsel.kutu(_eyer, Vector3(0.64, 0.075, 0.08), Oyun.ALTIN if renk == Color.WHITE else Color("5a2020"), Vector3(0, 0, 0.36))
+	Gorsel.kutu(_eyer, Vector3(0.64, 0.075, 0.08), Oyun.ALTIN if renk == Color.WHITE else Color("5a2020"), Vector3(0, 0, -0.36))
+	Gorsel.kutu(_eyer, Vector3(0.4, 0.1, 0.5), Color("3b2a1c"), Vector3(0, 0.06, 0))
+	_oynat("Idle")
+
+func _oynat(ad: String) -> void:
+	if ad != _simdiki and _ap.has_animation(ad):
+		_simdiki = ad
+		_ap.play(ad, 0.3)
+
+func guncelle(hiz: float, _dt: float) -> void:
+	if hiz < 0.3:
+		_oynat("Idle")
+		_ap.speed_scale = 1.0
+	elif hiz < 6.5:
+		_oynat("Walk")
+		_ap.speed_scale = clamp(hiz / 2.6, 0.6, 2.3)
+	else:
+		_oynat("Gallop")
+		_ap.speed_scale = clamp(hiz / 12.5, 0.8, 1.45)
+	var s := _kemik_yeri("Torso", true)
+	_eyer.position = Vector3(0, s.y + 0.02, s.z * 0.0 + 0.1)
 
 func eyer_yuksekligi() -> float:
-	return _govde.position.y + 0.48
+	return _kemik_yeri("Torso", true).y + 0.05
 
 func govde_egimi() -> float:
-	return _govde.rotation.x
+	return 0.0

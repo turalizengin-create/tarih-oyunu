@@ -33,9 +33,9 @@ var _hasar_ani := -10.0
 
 func _ready() -> void:
 	Oyun.oyuncu = self
-	_at = AtGorsel.new(Color("8a5a34"))
+	_at = AtGorsel.new()
 	add_child(_at)
-	_binici = BiniciGorsel.new(Oyun.GOK, false)
+	_binici = BiniciGorsel.new()
 	add_child(_binici)
 	_kam = Camera3D.new()
 	_kam.top_level = true
@@ -171,7 +171,7 @@ func _hareket(dt: float) -> void:
 	rotation = Vector3(-_egim, yon, _yatis)
 	_at.guncelle(hiz, dt)
 	_binici.position = Vector3(0, _at.eyer_yuksekligi() + 0.02, 0.05)
-	_binici.rotation.x = _at.govde_egimi() * 0.5 - clamp(hiz / SPRINT, 0, 1) * 0.12
+	_binici.rotation.x = -clamp(hiz / SPRINT, 0, 1) * 0.1
 	_toz.emitting = hiz > 7.0
 	# nal sesi
 	if hiz > 1.0:
@@ -192,8 +192,7 @@ func _okculuk(dt: float, gdt: float) -> void:
 		odak = max(0.0, odak - gdt / 3.0)
 		Oyun.nisan_yavas = odak > 0.0
 		var goreli := angle_difference(yon, kam_yon)
-		_binici.ust.rotation.y = lerp_angle(_binici.ust.rotation.y, goreli, 1.0 - exp(-14.0 * gdt))
-		_binici.ust.rotation.x = lerp(_binici.ust.rotation.x, kam_egim * 0.6 + 0.1, 1.0 - exp(-14.0 * gdt))
+		_binici.bakis(goreli, -kam_egim * 0.6, 1.0 - exp(-14.0 * gdt))
 		_binici.nisan(cekis, true)
 		if not ister:
 			nisanda = false
@@ -203,8 +202,7 @@ func _okculuk(dt: float, gdt: float) -> void:
 			cekis = 0.0
 	else:
 		odak = min(1.0, odak + gdt / 4.0)
-		_binici.ust.rotation.y = lerp_angle(_binici.ust.rotation.y, 0.0, 1.0 - exp(-8.0 * dt))
-		_binici.ust.rotation.x = lerp(_binici.ust.rotation.x, 0.0, 1.0 - exp(-8.0 * dt))
+		_binici.bakis(0.0, 0.0, 1.0 - exp(-8.0 * dt))
 		_binici.surus()
 
 func nisan_noktasi() -> Vector3:

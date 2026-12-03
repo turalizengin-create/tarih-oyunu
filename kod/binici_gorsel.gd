@@ -1,114 +1,181 @@
 class_name BiniciGorsel
 extends Node3D
-## At üstünde oturan binici. Üst gövde nişan yönüne döner.
+## Rig'li insan (KayKit, CC0). Binici, düşman ya da ayakta duran oba halkı.
+
+const OLCEK := 0.78
+const ALT_KEMIK := ["root", "hips", "upperleg.l", "lowerleg.l", "foot.l", "toes.l", "upperleg.r", "lowerleg.r", "foot.r", "toes.r"]
+
+static var _kutuphane: AnimationLibrary
 
 var ust: Node3D
-var _sol_kol: Node3D
-var _sag_kol: Node3D
-var _sag_on: Node3D
-var _yay: Node3D
-var _kiris_ust: MeshInstance3D
-var _kiris_alt: MeshInstance3D
-var _ok: Node3D
-var _kilic: Node3D
 var kaftan: Color
 var dusman := false
+var ayakta := false
+var model_adi := ""
+var _model: Node3D
+var _ap: AnimationPlayer
+var _sk: Skeleton3D
+var _bel
+var _ok: Node3D
+var _hal := ""
+var _kaldirdi := false
 
-func _init(k := Oyun.GOK, d := false) -> void:
+func _init(k := Color.WHITE, d := false, a := false, m := "") -> void:
 	kaftan = k
 	dusman = d
+	ayakta = a
+	model_adi = m
+
+static func _iz_kemigi(a: Animation, t: int) -> String:
+	return String(a.track_get_path(t)).get_slice(":", 1)
+
+static func _binis(kaynak: Animation, otur: Animation) -> Animation:
+	var a: Animation = kaynak.duplicate(true)
+	for t in range(a.get_track_count() - 1, -1, -1):
+		if _iz_kemigi(a, t) in ALT_KEMIK:
+			a.remove_track(t)
+	for t in otur.get_track_count():
+		if not (_iz_kemigi(otur, t) in ALT_KEMIK) or otur.track_get_key_count(t) == 0:
+			continue
+		var tur := otur.track_get_type(t)
+		var i := a.add_track(tur)
+		a.track_set_path(i, otur.track_get_path(t))
+		var v = otur.track_get_key_value(t, 0)
+		match tur:
+			Animation.TYPE_POSITION_3D: a.position_track_insert_key(i, 0.0, v)
+			Animation.TYPE_ROTATION_3D: a.rotation_track_insert_key(i, 0.0, v)
+			Animation.TYPE_SCALE_3D: a.scale_track_insert_key(i, 0.0, v)
+	return a
+
+static func _kutuphane_al() -> AnimationLibrary:
+	if _kutuphane != null:
+		return _kutuphane
+	var hepsi := {}
+	for y in ["CombatRanged", "CombatMelee", "General", "Simulation", "MovementBasic"]:
+		var g: Node = load("res://model/anim/Rig_Medium_%s.glb" % y).instantiate()
+		var p: AnimationPlayer = g.get_node("AnimationPlayer")
+		for ad in p.get_animation_list():
+			hepsi[ad] = p.get_animation(ad)
+		g.free()
+	var lib := AnimationLibrary.new()
+	var otur: Animation = hepsi["Sit_Chair_Idle"].duplicate(true)
+	otur.loop_mode = Animation.LOOP_LINEAR
+	lib.add_animation("Otur", otur)
+	for ad in ["Ranged_Bow_Idle", "Ranged_Bow_Draw", "Ranged_Bow_Aiming_Idle", "Ranged_Bow_Release", "Melee_1H_Attack_Chop", "Hit_A"]:
+		var a := _binis(hepsi[ad], otur)
+		if ad.ends_with("Idle"):
+			a.loop_mode = Animation.LOOP_LINEAR
+		lib.add_animation("At_" + ad, a)
+	for ad in ["Idle_A", "Idle_B", "Death_A", "Cheering", "Sit_Floor_Idle"]:
+		var a: Animation = hepsi[ad].duplicate(true)
+		if ad != "Death_A":
+			a.loop_mode = Animation.LOOP_LINEAR
+		lib.add_animation(ad, a)
+	_kutuphane = lib
+	return lib
+
+func _esya(yol: String, kemik: String) -> Node3D:
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = kemik
+	_sk.add_child(ba)
+	var e: Node3D = load(yol).instantiate()
+	ba.add_child(e)
+	return e
 
 func _ready() -> void:
-	var ten := Color("c99a6b")
-	var deri := Color("4a3423")
-	# bacaklar
-	for s in [-1.0, 1.0]:
-		var b := Gorsel.kutu(self, Vector3(0.17, 0.62, 0.2), deri, Vector3(0.33 * s, -0.22, -0.05))
-		b.rotation.z = 0.28 * s
-		b.rotation.x = 0.25
-		Gorsel.kutu(self, Vector3(0.15, 0.4, 0.2), deri.darkened(0.3), Vector3(0.42 * s, -0.62, 0.02))
-	ust = Gorsel.dugum(self, Vector3(0, 0.1, 0))
-	Gorsel.kutu(ust, Vector3(0.48, 0.62, 0.3), kaftan, Vector3(0, 0.33, 0))
-	Gorsel.kutu(ust, Vector3(0.5, 0.09, 0.32), Oyun.ALTIN if not dusman else Color("2a2a2a"), Vector3(0, 0.08, 0))
-	Gorsel.kutu(ust, Vector3(0.1, 0.6, 0.31), kaftan.darkened(0.35), Vector3(0, 0.33, -0.005))
-	var kafa := Gorsel.dugum(ust, Vector3(0, 0.82, 0))
-	Gorsel.kure(kafa, 0.17, ten)
-	# börk
-	Gorsel.silindir(kafa, 0.2, 0.21, 0.09, Color("3a2a1e") if not dusman else Color("111111"), Vector3(0, 0.1, 0))
-	Gorsel.silindir(kafa, 0.02, 0.17, 0.24, kaftan.darkened(0.2) if not dusman else Color("3a0d0d"), Vector3(0, 0.26, 0))
+	var ad := model_adi
+	if ad == "":
+		ad = "Rogue_Hooded" if dusman else "Ranger"
+	_model = load("res://model/insan/%s.glb" % ad).instantiate()
+	add_child(_model)
+	_model.rotation.y = PI
+	_model.scale = Vector3.ONE * OLCEK
+	_sk = _model.find_children("*", "Skeleton3D", true, false)[0]
+	_ap = AnimationPlayer.new()
+	_model.add_child(_ap)
+	_ap.add_animation_library("", _kutuphane_al())
+	_ap.animation_finished.connect(_bitti)
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = "chest"
+	_sk.add_child(ba)
+	ust = ba
+	_bel = preload("res://kod/bel_donus.gd").new()
+	_sk.add_child(_bel)
+	if kaftan != Color.WHITE:
+		for m in _model.find_children("*", "MeshInstance3D", true, false):
+			for i in m.mesh.get_surface_count():
+				var mt: StandardMaterial3D = m.mesh.surface_get_material(i).duplicate()
+				mt.albedo_color = mt.albedo_color * kaftan
+				m.set_surface_override_material(i, mt)
+	if ayakta:
+		_ap.play("Idle_A")
+		return
+	_model.position.y = -0.42
+	_bel.bacak_ac = 0.45
 	if dusman:
-		Gorsel.kutu(kafa, Vector3(0.3, 0.12, 0.2), Color("111111"), Vector3(0, -0.08, -0.08))
+		_esya("res://model/esya/sword_1handed.gltf", "handslot.r")
 	else:
-		Gorsel.kutu(kafa, Vector3(0.09, 0.4, 0.07), Color("1a1410"), Vector3(0, -0.15, 0.15))
-	# sadak
-	var sadak := Gorsel.silindir(ust, 0.07, 0.06, 0.5, deri, Vector3(0.2, 0.3, 0.2), 8)
-	sadak.rotation.z = -0.5
-	# kollar: omuz düğümü, kol -Z yönüne uzanır
-	_sol_kol = Gorsel.dugum(ust, Vector3(-0.3, 0.55, 0))
-	Gorsel.kutu(_sol_kol, Vector3(0.13, 0.13, 0.6), kaftan, Vector3(0, 0, -0.3))
-	Gorsel.kure(_sol_kol, 0.08, ten, Vector3(0, 0, -0.62))
-	_sag_kol = Gorsel.dugum(ust, Vector3(0.3, 0.55, 0))
-	Gorsel.kutu(_sag_kol, Vector3(0.13, 0.13, 0.32), kaftan, Vector3(0, 0, -0.16))
-	_sag_on = Gorsel.dugum(_sag_kol, Vector3(0, 0, -0.32))
-	Gorsel.kutu(_sag_on, Vector3(0.11, 0.11, 0.3), kaftan, Vector3(0, 0, -0.15))
-	Gorsel.kure(_sag_on, 0.08, ten, Vector3(0, 0, -0.32))
-	if dusman:
-		_kilic = Gorsel.dugum(_sag_on, Vector3(0, 0, -0.32))
-		Gorsel.kutu(_kilic, Vector3(0.05, 0.9, 0.09), Color("c8ccd2"), Vector3(0, 0.5, 0))
-		Gorsel.kutu(_kilic, Vector3(0.2, 0.05, 0.1), Color("3a2a1e"), Vector3(0, 0.05, 0))
-	else:
-		_yay_kur()
-	surus()
+		_esya("res://model/esya/bow_withString.gltf", "handslot.l")
+		_ok = _esya("res://model/esya/arrow_bow.gltf", "handslot.r")
+		_ok.visible = false
+	_hal = "surus"
+	_ap.play("Otur")
 
-func _yay_kur() -> void:
-	_yay = Gorsel.dugum(_sol_kol, Vector3(0, 0, -0.64))
-	var ahsap := Color("6b3f1f")
-	for s in [-1.0, 1.0]:
-		var p := Gorsel.kutu(_yay, Vector3(0.05, 0.42, 0.06), ahsap, Vector3(0, 0.2 * s, 0.03))
-		p.rotation.x = -0.28 * s
-		var u := Gorsel.kutu(_yay, Vector3(0.04, 0.34, 0.05), ahsap.lightened(0.15), Vector3(0, 0.53 * s, 0.17))
-		u.rotation.x = -0.75 * s
-	_kiris_ust = Gorsel.kutu(_yay, Vector3(0.012, 0.68, 0.012), Color("e8e0d0"))
-	_kiris_alt = Gorsel.kutu(_yay, Vector3(0.012, 0.68, 0.012), Color("e8e0d0"))
-	_ok = Gorsel.dugum(_yay)
-	var sap := Gorsel.kutu(_ok, Vector3(0.025, 0.025, 0.95), Color("d8c9a0"), Vector3(0, 0, -0.1))
-	sap.name = "sap"
-	Gorsel.kutu(_ok, Vector3(0.05, 0.05, 0.1), Color("9aa0a8"), Vector3(0, 0, -0.62))
-	Gorsel.kutu(_ok, Vector3(0.09, 0.01, 0.14), Oyun.KIRMIZI, Vector3(0, 0, 0.3))
-	cekis_yap(0.0, false)
+func _bitti(_ad: StringName) -> void:
+	if _hal == "birak" or _hal == "vurus":
+		_hal = "surus"
+		_ap.speed_scale = 1.0
+		_ap.play("Otur", 0.25)
 
 func surus() -> void:
-	_sol_kol.rotation = Vector3(-0.75, 0.25, 0)
-	_sag_kol.rotation = Vector3(-0.8, -0.3, 0)
-	_sag_on.rotation = Vector3(0.5, 0.2, 0)
-	if _yay:
-		_yay.rotation = Vector3(0.75, 0, 0.9)
-
-## cekis 0..1; ok takılı mı
-func cekis_yap(c: float, takili: bool) -> void:
-	if _yay == null:
-		return
-	var geri := 0.3 + c * 0.42
-	var yukari := 0.66
-	for i in 2:
-		var s := 1.0 if i == 0 else -1.0
-		var k: MeshInstance3D = _kiris_ust if i == 0 else _kiris_alt
-		var uc := Vector3(0, yukari * s, 0.3)
-		var orta := Vector3(0, 0, geri)
-		k.position = (uc + orta) * 0.5
-		k.scale.y = uc.distance_to(orta) / 0.68
-		k.rotation.x = atan2((orta.z - uc.z), (uc.y - orta.y)) * 1.0
-	_ok.visible = takili
-	_ok.position = Vector3(0, 0, geri - 0.42)
+	if _hal == "nisan":
+		_hal = "birak"
+		if _ok:
+			_ok.visible = false
+		_ap.speed_scale = 1.8
+		_ap.play("At_Ranged_Bow_Release", 0.05)
 
 func nisan(c: float, takili: bool) -> void:
-	_sol_kol.rotation = Vector3(0.0, 0.0, 0)
-	_yay.rotation = Vector3.ZERO
-	_sag_kol.rotation = Vector3(0.0, -0.9 - c * 0.5, 0)
-	_sag_on.rotation = Vector3(0, 1.6 + c * 0.6, 0)
-	cekis_yap(c, takili)
+	if ayakta:
+		return
+	if _ok:
+		_ok.visible = takili
+	if c < 1.0:
+		if _hal != "nisan" or _ap.current_animation != "At_Ranged_Bow_Draw":
+			_ap.play("At_Ranged_Bow_Draw", 0.12)
+			_ap.speed_scale = 0.0
+		_ap.seek(c * _ap.current_animation_length * 0.98, true)
+	elif _ap.current_animation != "At_Ranged_Bow_Aiming_Idle":
+		_ap.speed_scale = 1.0
+		_ap.play("At_Ranged_Bow_Aiming_Idle", 0.1)
+	_hal = "nisan"
 
-## düşman: kılıç kaldırma 0..1
+func bakis(yaw: float, pitch: float, k: float) -> void:
+	_bel.yaw = lerp_angle(_bel.yaw, yaw, k)
+	_bel.pitch = lerp(_bel.pitch, pitch, k)
+
+## düşman: kılıç kaldırma 0..1, 0'a dönünce vuruş oynar
 func kilic_kaldir(k: float) -> void:
-	_sag_kol.rotation = Vector3(lerp(-0.8, 1.9, k), -0.3, 0)
-	_sag_on.rotation = Vector3(lerp(0.5, 0.0, k), 0.2, 0)
+	if k > 0.0:
+		if not _kaldirdi:
+			_kaldirdi = true
+			_hal = "kaldir"
+			_ap.play("At_Melee_1H_Attack_Chop", 0.15)
+			_ap.speed_scale = 0.0
+		_ap.seek(k * 0.38 * _ap.current_animation_length, true)
+	elif _kaldirdi:
+		_kaldirdi = false
+		_hal = "vurus"
+		_ap.speed_scale = 1.5
+
+func sersem() -> void:
+	_kaldirdi = false
+	_hal = "vurus"
+	_ap.speed_scale = 1.0
+	_ap.play("At_Hit_A", 0.05)
+
+func dus() -> void:
+	_hal = "olu"
+	_bel.bacak_ac = 0.0
+	_ap.speed_scale = 1.0
+	_ap.play("Death_A", 0.1)

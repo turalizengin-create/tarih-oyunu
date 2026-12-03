@@ -28,10 +28,13 @@ func _ready() -> void:
 		h.global_position = Arazi.yere(Dunya.TALIM.x - 9.0 + i * 9.0, Dunya.TALIM.y - i * 4.0)
 		h.vuruldu.connect(gorev.hedef_vuruldu)
 	# obadaki insanlar
-	var bilge := BiniciGorsel.new(Color("6a5a8a"), false)
+	var bilge := BiniciGorsel.new(Color.WHITE, false, true, "Mage")
 	add_child(bilge)
-	bilge.global_position = Arazi.yere(2.5, 3.0) + Vector3(0, 0.85, 0)
+	bilge.global_position = Arazi.yere(2.5, 3.0)
 	bilge.rotation.y = 2.6
 	if OS.has_feature("web") and JavaScriptBridge.eval("new URLSearchParams(location.search).has('oto')", true):
 		arayuz._orta_temizle()
 		Oyun.durum_yap(Oyun.Durum.OYUN)
+		var a = JavaScriptBridge.eval("new URLSearchParams(location.search).get('adim')", true)
+		if a != null:
+			gorev._adim(int(a))

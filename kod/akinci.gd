@@ -20,9 +20,9 @@ var _saldiri_yonu := Vector3.ZERO
 var _onceki: D = D.CEVRELE
 
 func _ready() -> void:
-	_at = AtGorsel.new(Color("2b2622"))
+	_at = AtGorsel.new(Color(0.42, 0.4, 0.42))
 	add_child(_at)
-	_binici = BiniciGorsel.new(Color("3b1414"), true)
+	_binici = BiniciGorsel.new(Color(0.75, 0.5, 0.5), true)
 	add_child(_binici)
 	_uyari = Gorsel.kure(self, 0.22, Color("ff3b2a"), Vector3(0, 3.6, 0), 3.0)
 	_uyari.visible = false
@@ -60,7 +60,7 @@ func ok_isabet(_nokta: Vector3, kritik: bool, _yonu: Vector3) -> void:
 		return
 	Oyun.saldiri_bitti(self)
 	_uyari.visible = false
-	_binici.kilic_kaldir(0.0)
+	_binici.sersem()
 	durum = D.SERSEM
 	_sure = 0.7
 	hiz *= 0.4
@@ -76,16 +76,15 @@ func _ol() -> void:
 	oldu.emit(self)
 	# binici attan düşer, at kaçar
 	var b := _binici
+	b.dus()
 	var tut := b.global_transform
 	remove_child(b)
 	get_parent().add_child(b)
 	b.global_transform = tut
-	var yer := Arazi.yere(tut.origin.x + randf_range(-1, 1), tut.origin.z + randf_range(-1, 1)) + Vector3(0, 0.35, 0)
+	var yer := Arazi.yere(tut.origin.x + randf_range(-1, 1), tut.origin.z + randf_range(-1, 1)) + Vector3(0, 0.05, 0)
 	var tw := b.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(b, "global_position", yer, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(b, "rotation:x", -1.5, 0.55)
-	tw.tween_property(b, "rotation:z", randf_range(-0.6, 0.6), 0.55)
 	tw.chain().tween_interval(9.0)
 	tw.chain().tween_property(b, "scale", Vector3.ONE * 0.01, 0.6)
 	tw.chain().tween_callback(b.queue_free)
