@@ -100,7 +100,7 @@ func _klavye() -> void:
 
 func _process(dt: float) -> void:
 	var gdt: float = dt / max(Engine.time_scale, 0.01)
-	gdt = min(gdt, 0.05)
+	gdt = min(gdt, 0.25)
 	if Oyun.durum != Oyun.Durum.OYUN:
 		Oyun.girdi_hareket = Vector2.ZERO
 		Oyun.girdi_nisan = false

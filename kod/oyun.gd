@@ -43,10 +43,14 @@ func _ready() -> void:
 	if f:
 		veri = JSON.parse_string(f.get_as_text())
 
-func simdi() -> float:
-	return Time.get_ticks_msec() / 1000.0
+var _saat := 0.0
 
-func _process(_d: float) -> void:
+## Zaman ölçeğinden etkilenmeyen oyun saati (saniye).
+func simdi() -> float:
+	return _saat
+
+func _process(d: float) -> void:
+	_saat += min(d / max(Engine.time_scale, 0.01), 0.25)
 	var t := simdi()
 	var s := 1.0
 	if nisan_yavas and durum == Durum.OYUN:
